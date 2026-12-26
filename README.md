@@ -94,7 +94,7 @@ week3-clinic-system/
 │   │   └── clinic_service.py    # Validation & double-booking rules
 │   └── main.py                  # Interactive CLI menu + tabulate output
 ├── tests/
-│   └── test_clinic_db.py        # 23 pytest tests on in-memory SQLite
+│   └── test_clinic_db.py        # 27 pytest tests on in-memory SQLite
 ├── screenshots/                 # Terminal & test screenshots
 ├── .gitignore                   # Excludes venv/, .env, *.db
 ├── requirements.txt
@@ -157,3 +157,9 @@ pytest -v
 - Appointment conflict rule: a doctor cannot hold two `BOOKED`
   appointments on the same date at the same time slot. Completed and
   cancelled appointments do not block a slot.
+
+
+## License
+
+All rights reserved. This repository is public for viewing only — see
+`LICENSE`.

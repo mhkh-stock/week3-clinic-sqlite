@@ -7,6 +7,13 @@ which prevents SQL injection.
 import sqlite3
 
 
+def _like_pattern(keyword: str) -> str:
+    """Escape LIKE wildcards so % and _ in a search match literally."""
+    escaped = keyword.replace("\\", "\\\\").replace("%", "\\%") \
+        .replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 def add_patient(conn: sqlite3.Connection, full_name: str, phone: str, age: int) -> int:
     cursor = conn.execute(
         "INSERT INTO patients (full_name, phone, age) VALUES (?, ?, ?)",
@@ -55,8 +62,8 @@ def update_patient(
 def search_patients(conn: sqlite3.Connection, keyword: str) -> list[dict]:
     rows = conn.execute(
         "SELECT id, full_name, phone, age, created_at FROM patients "
-        "WHERE full_name LIKE ? OR phone LIKE ? ORDER BY full_name",
-        (f"%{keyword}%", f"%{keyword}%"),
+        "WHERE full_name LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' ORDER BY full_name",
+        (_like_pattern(keyword), _like_pattern(keyword)),
     ).fetchall()
     return [dict(row) for row in rows]
 

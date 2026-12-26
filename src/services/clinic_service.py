@@ -26,7 +26,9 @@ class ClinicService:
     # ---------------------------------------------------------- validation
     @staticmethod
     def _require_text(value: str, field: str) -> str:
-        value = (value or "").strip()
+        if not isinstance(value, str):
+            raise ClinicError(f"{field} must be text.")
+        value = value.strip()
         if not value:
             raise ClinicError(f"{field} must not be empty.")
         return value
@@ -43,15 +45,21 @@ class ClinicService:
 
     @staticmethod
     def _validate_age(age: int) -> int:
-        if not isinstance(age, int) or not (0 < age < 130):
+        if isinstance(age, bool) or not isinstance(age, int) \
+                or not (0 < age < 130):
             raise ClinicError("Age must be a whole number between 1 and 129.")
         return age
 
     @staticmethod
     def _validate_date(appointment_date: str) -> str:
+        # Strict shape first: strptime alone accepts "2026-2-3", which
+        # would be stored non-canonically and break date comparisons.
+        if not isinstance(appointment_date, str) or not re.match(
+                r"^\d{4}-\d{2}-\d{2}$", appointment_date):
+            raise ClinicError("Invalid date. Use YYYY-MM-DD, e.g. 2026-12-20.")
         try:
             datetime.strptime(appointment_date, "%Y-%m-%d")
-        except (TypeError, ValueError):
+        except ValueError:
             raise ClinicError("Invalid date. Use YYYY-MM-DD, e.g. 2026-12-20.")
         return appointment_date
 
@@ -72,6 +80,10 @@ class ClinicService:
             return patient_repo.add_patient(self.conn, full_name, phone, age)
 
     def update_patient(self, patient_id: int, **changes) -> dict:
+        unknown = set(changes) - {"full_name", "phone", "age"}
+        if unknown:
+            raise ClinicError(
+                f"Unknown patient field(s): {', '.join(sorted(unknown))}.")
         patient = patient_repo.get_patient(self.conn, patient_id)
         if patient is None:
             raise ClinicError(f"Patient #{patient_id} does not exist.")
@@ -91,7 +103,8 @@ class ClinicService:
         return patient_repo.get_patient(self.conn, patient_id)
 
     def search_patients(self, keyword: str) -> list[dict]:
-        return patient_repo.search_patients(self.conn, keyword.strip())
+        keyword = self._require_text(keyword, "Search keyword")
+        return patient_repo.search_patients(self.conn, keyword)
 
     def list_patients(self) -> list[dict]:
         return patient_repo.list_patients(self.conn)
@@ -120,6 +133,10 @@ class ClinicService:
             return doctor_repo.add_doctor(self.conn, full_name, specialty, license_no)
 
     def update_doctor(self, doctor_id: int, **changes) -> dict:
+        unknown = set(changes) - {"full_name", "specialty", "license_no"}
+        if unknown:
+            raise ClinicError(
+                f"Unknown doctor field(s): {', '.join(sorted(unknown))}.")
         doctor = doctor_repo.get_doctor(self.conn, doctor_id)
         if doctor is None:
             raise ClinicError(f"Doctor #{doctor_id} does not exist.")
@@ -137,7 +154,8 @@ class ClinicService:
         return doctor_repo.get_doctor(self.conn, doctor_id)
 
     def search_doctors(self, keyword: str) -> list[dict]:
-        return doctor_repo.search_doctors(self.conn, keyword.strip())
+        keyword = self._require_text(keyword, "Search keyword")
+        return doctor_repo.search_doctors(self.conn, keyword)
 
     def list_doctors(self) -> list[dict]:
         return doctor_repo.list_doctors(self.conn)

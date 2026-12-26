@@ -244,3 +244,35 @@ def test_clinic_analytics_counts(service, seeded):
     assert per_doctor[("Dr. Ahmed Khan", "COMPLETED")] == 1
     assert per_doctor[("Dr. Ahmed Khan", "CANCELLED")] == 1
     assert per_doctor[("Dr. Sana Tariq", "BOOKED")] == 1
+
+
+def test_register_patient_rejects_non_text_name_and_bool_age(service):
+    with pytest.raises(ClinicError):
+        service.register_patient(123, "+92 300 1234567", 30)
+    with pytest.raises(ClinicError):
+        service.register_patient("Ali", "+92 300 1234567", True)
+
+
+def test_search_treats_like_wildcards_literally(service):
+    service.register_patient("Ali Raza", "+92 300 1234567", 34)
+    assert service.search_patients("%") == []
+    assert service.search_patients("_") == []
+    with pytest.raises(ClinicError):
+        service.search_patients(None)
+    with pytest.raises(ClinicError):
+        service.search_patients("   ")
+
+
+def test_update_rejects_unknown_fields(service):
+    pid = service.register_patient("Ali Raza", "+92 300 1234567", 34)
+    with pytest.raises(ClinicError):
+        service.update_patient(pid, nickname="Al")
+    did = service.register_doctor("Dr. Sana", "Pediatrics", "LIC-9")
+    with pytest.raises(ClinicError):
+        service.update_doctor(did, room="4")
+
+
+def test_doctor_schedule_rejects_non_canonical_date(service):
+    did = service.register_doctor("Dr. Sana", "Pediatrics", "LIC-9")
+    with pytest.raises(ClinicError):
+        service.doctor_schedule(did, "2026-2-3")
